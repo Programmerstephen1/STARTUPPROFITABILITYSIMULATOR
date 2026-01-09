@@ -1,0 +1,10 @@
+{
+    "fixed_costs": 12000,
+    "price": 150,
+    "variable_cost": 40,
+    "initial_sales": 50,
+    "monthly_growth": 0.10,
+    "months": 24,
+    "export_csv": "my_report.csv",
+    "export_plot": "my_chart.png"
+}

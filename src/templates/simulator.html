@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Startup Profitability Simulator</title>
+    
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/2910/2910795.png" type="image/png">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#2563eb">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
+    
+    <style>
+        :root { 
+            --primary: #2563eb; --primary-hover: #1d4ed8; 
+            --bg-page: #f3f4f6; --bg-card: #ffffff; 
+            --text-main: #111827; --text-muted: #6b7280; 
+            --border: #e5e7eb; 
+            --success: #10b981; --danger: #ef4444; 
+        }
+        
+        body { font-family: 'Inter', -apple-system, system-ui, sans-serif; background: var(--bg-page); color: var(--text-main); margin: 0; padding: 0; padding-bottom: 60px; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        /* Navigation */
+        .nav-bar { background: white; padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; overflow-x: auto; position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .nav-item { text-decoration: none; color: var(--text-muted); padding: 8px 16px; border-radius: 6px; font-weight: 500; font-size: 0.95rem; white-space: nowrap; transition: all 0.2s; }
+        .nav-item:hover { background: #f9fafb; color: var(--primary); }
+        .nav-item.active { background: #eff6ff; color: var(--primary); font-weight: 600; }
+        
+        /* Layout */
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 24px; }
+        .form-split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+        @media (max-width: 768px) { .form-split { grid-template-columns: 1fr; gap: 20px; } }
+        
+        /* Chart Container Fix */
+        .chart-container { position: relative; margin: auto; height: 400px; width: 100%; }
+        .demo-chart-container { position: relative; height: 300px; width: 100%; }
+
+        /* Typography & Inputs */
+        h1, h2, h3, h4 { margin-top: 0; color: var(--text-main); }
+        label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 0.9rem; color: #374151; }
+        input, select { width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box; font-size: 1rem; transition: border 0.2s; }
+        input:focus, select:focus { outline: none; border-color: var(--primary); ring: 2px solid #eff6ff; }
+        
+        /* Buttons */
+        button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: 600; transition: transform 0.1s, background 0.2s; }
+        button:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        button.outline { background: white; color: var(--primary); border: 1px solid var(--border); }
+        button.outline:hover { background: #f9fafb; }
+        button.danger { background: var(--danger); }
+        
+        /* Tooltips */
+        .help-icon { display: inline-block; width: 16px; height: 16px; background: #e5e7eb; color: #6b7280; border-radius: 50%; text-align: center; line-height: 16px; font-size: 12px; margin-left: 6px; cursor: help; }
+        
+        /* HERO SECTION */
+        .hero { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); color: white; padding: 60px 40px; border-radius: 16px; margin-top: 20px; margin-bottom: 40px; text-align: center; box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.4); }
+        .hero h1 { color: white; font-size: 2.5rem; margin-bottom: 15px; }
+        .hero p { color: #dbeafe; font-size: 1.2rem; max-width: 600px; margin: 0 auto 30px; }
+        .hero-btn { background: white; color: var(--primary); width: auto; padding: 12px 40px; font-size: 1.1rem; }
+        .hero-btn:hover { background: #f9fafb; color: #1d4ed8; }
+
+        .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 40px; }
+        .feature-card { background: white; padding: 25px; border-radius: 12px; border: 1px solid var(--border); text-align: center; transition: transform 0.2s; }
+        .feature-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .feature-icon { font-size: 2rem; margin-bottom: 15px; display: block; }
+
+        /* WELCOME MODAL */
+        .modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); z-index: 1000; display: none; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s; }
+        .modal-overlay.show { opacity: 1; }
+        .modal-box { background: white; padding: 40px; border-radius: 16px; max-width: 500px; text-align: center; transform: translateY(20px); transition: transform 0.3s; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .modal-overlay.show .modal-box { transform: translateY(0); }
+
+        /* Tables & Helpers */
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+        thead tr { background-color: #f8fafc; color: #64748b; }
+        th { font-weight: 600; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+        .text-green { color: var(--success); font-weight: 600; }
+        .text-red { color: var(--danger); font-weight: 600; }
+        
+        /* Chart Actions */
+        .chart-actions { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 15px; }
+        .chart-actions button { width: auto; font-size: 0.85rem; padding: 6px 12px; }
+        
+        /* Chart Legend Box */
+        .chart-legend { display: flex; gap: 20px; margin-bottom: 15px; background: #f9fafb; padding: 10px; border-radius: 8px; font-size: 0.85rem; color: #4b5563; flex-wrap: wrap; border: 1px solid #e5e7eb; }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+        /* Print Styles */
+        @media print {
+            .nav-bar, .chart-actions, .hero-btn, form button { display: none !important; }
+            body { background: white; padding: 0; }
+            .container { max-width: 100%; }
+            .card { border: none; box-shadow: none; padding: 0; margin-bottom: 30px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="welcomeModal" class="modal-overlay">
+    <div class="modal-box">
+        <div style="font-size: 3rem; margin-bottom: 10px;">🚀</div>
+        <h2 style="font-size: 1.8rem; margin-bottom: 10px;">Welcome to StartupSim</h2>
+        <p style="color: #6b7280; margin-bottom: 30px;">
+            The professional tool for financial modeling. Project revenue, analyze risks, and visualize your path to profitability.
+        </p>
+        <button onclick="closeModal()">Get Started</button>
+    </div>
+</div>
+
+{% if mode != 'home' %}
+<nav class="nav-bar">
+    <span style="font-weight: 700; font-size: 1.2rem; color: var(--primary); padding: 8px 10px; margin-right: 10px;">StartupSim</span>
+    <a href="{{ url_for('home') }}" class="nav-item">Home</a>
+    <a href="{{ url_for('simulator') }}" class="nav-item {{ 'active' if mode == 'simulator' else '' }}">Simulator</a>
+    <a href="{{ url_for('sensitivity') }}" class="nav-item {{ 'active' if mode == 'sensitivity' else '' }}">Sensitivity</a>
+    <a href="{{ url_for('cohort') }}" class="nav-item {{ 'active' if mode == 'cohort' else '' }}">Cohort</a>
+    <a href="{{ url_for('compare') }}" class="nav-item {{ 'active' if mode == 'compare' else '' }}">Compare</a>
+    <a href="{{ url_for('manage') }}" class="nav-item {{ 'active' if mode == 'manage' else '' }}">Manage</a>
+</nav>
+{% endif %}
+
+<div class="container">
+
+    {% if mode == 'home' %}
+        <div class="hero">
+            <h1>Startup Profitability Simulator</h1>
+            <p>Turn Ideas into Numbers. A professional financial playground to model SaaS, E-commerce, and Hardware businesses.</p>
+            
+            <form action="{{ url_for('simulator') }}" method="GET" style="max-width: 400px; margin: 0 auto; background: rgba(255,255,255,0.1); padding: 20px; border-radius: 12px; backdrop-filter: blur(5px);">
+                <label style="color:white; text-align: left;">Start with a Template:</label>
+                <select name="persona" style="margin-bottom: 15px;">
+                    {% for name, data in personas.items() %}
+                        <option value="{{ name }}">{{ name }} — {{ data.desc }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="hero-btn">Start Simulation &rarr;</button>
+            </form>
+        </div>
+
+        <div class="form-split" style="margin-bottom: 40px; align-items: start;">
+            <div class="card" style="margin-bottom:0; border-left: 5px solid #ef4444;">
+                <h3 style="color: #ef4444;">The Problem</h3>
+                <p>Most startups fail not because of bad ideas, but due to poor financial planning. Entrepreneurs often struggle to visualize how costs, pricing, and growth affect their runway.</p>
+            </div>
+            <div class="card" style="margin-bottom:0; border-left: 5px solid #10b981;">
+                <h3 style="color: #10b981;">About the System</h3>
+                <p>This Simulator bridges the gap between intuition and data. It provides a risk-free environment to test business scenarios, analyze profit/loss, and discover your break-even point before spending a dime.</p>
+            </div>
+        </div>
+
+        <h3 style="text-align:center; border:none; margin-bottom: 30px; font-size: 1.5rem;">System Features</h3>
+        <div class="features-grid">
+            <div class="feature-card">
+                <span class="feature-icon">📊</span>
+                <strong>Scenario Simulation</strong>
+                <p style="color:#666; font-size:0.9rem;">Model complex business cases instantly.</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">💰</span>
+                <strong>Profit & Loss Analysis</strong>
+                <p style="color:#666; font-size:0.9rem;">Track monthly revenue vs. costs.</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">⚖️</span>
+                <strong>Break-Even Analysis</strong>
+                <p style="color:#666; font-size:0.9rem;">Pinpoint profitability milestones.</p>
+            </div>
+            <div class="feature-card">
+                <span class="feature-icon">🧠</span>
+                <strong>Decision Support</strong>
+                <p style="color:#666; font-size:0.9rem;">Data-driven strategic insights.</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="text-align:center; border:none;">How It Works</h3>
+            <div class="form-split">
+                <div style="background: #f9fafb; padding: 20px; border-radius: 8px;">
+                    <h4 style="margin-top:0; color: var(--primary);">📥 User Inputs</h4>
+                    <ul style="padding-left: 20px; line-height: 1.6; color: #4b5563;">
+                        <li><strong>Fixed Costs:</strong> Rent, salaries, software.</li>
+                        <li><strong>Price per Unit:</strong> Selling price.</li>
+                        <li><strong>Variable Costs:</strong> COGS, fees.</li>
+                        <li><strong>Initial Sales:</strong> Starting volume.</li>
+                        <li><strong>Monthly Growth:</strong> Percentage increase.</li>
+                        <li><strong>Timeline:</strong> Number of months.</li>
+                    </ul>
+                </div>
+                <div style="background: #ecfdf5; padding: 20px; border-radius: 8px;">
+                    <h4 style="margin-top:0; color: var(--success);">📤 System Outputs</h4>
+                    <ul style="padding-left: 20px; line-height: 1.6; color: #4b5563;">
+                        <li><strong>Units Sold:</strong> Monthly volume.</li>
+                        <li><strong>Revenue:</strong> Total incoming cash.</li>
+                        <li><strong>Variable Costs:</strong> Total direct costs.</li>
+                        <li><strong>Monthly Profit:</strong> Net earnings per month.</li>
+                        <li><strong>Cumulative Profit:</strong> Total cash balance.</li>
+                        <li><strong>Visualizations:</strong> Interactive charts.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3 style="text-align:center; border:none;">Sample Visualization</h3>
+            <p style="text-align:center; color:#666; margin-bottom:20px;">Live preview of a standard SaaS growth curve.</p>
+            <div class="demo-chart-container">
+                <canvas id="homeDemoChart"></canvas>
+            </div>
+        </div>
+
+        <div class="form-split">
+            <div class="card">
+                <h3>👥 Target Users</h3>
+                <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                    <span style="background:#eff6ff; color:var(--primary); padding:5px 10px; border-radius:20px; font-size:0.9rem;">Entrepreneurs</span>
+                    <span style="background:#eff6ff; color:var(--primary); padding:5px 10px; border-radius:20px; font-size:0.9rem;">SME Owners</span>
+                    <span style="background:#eff6ff; color:var(--primary); padding:5px 10px; border-radius:20px; font-size:0.9rem;">Business Students</span>
+                    <span style="background:#eff6ff; color:var(--primary); padding:5px 10px; border-radius:20px; font-size:0.9rem;">Startup Mentors</span>
+                </div>
+            </div>
+            <div class="card">
+                <h3>✨ System Benefits</h3>
+                <ul style="list-style: none; padding: 0;">
+                    <li style="margin-bottom: 8px;">✅ <strong>Easy to Use:</strong> No spreadsheet skills needed.</li>
+                    <li style="margin-bottom: 8px;">✅ <strong>Cost-Effective:</strong> Avoid expensive consultants.</li>
+                    <li style="margin-bottom: 8px;">✅ <strong>Educational:</strong> Learn financial dynamics.</li>
+                    <li>✅ <strong>Real-World Relevance:</strong> Actionable data.</li>
+                </ul>
+            </div>
+        </div>
+        
+        <script>
+            window.onload = function() {
+                const modal = document.getElementById('welcomeModal');
+                if(modal) {
+                    modal.style.display = 'flex';
+                    setTimeout(() => modal.classList.add('show'), 100);
+                }
+
+                const ctx = document.getElementById('homeDemoChart');
+                if (ctx) {
+                    const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 300);
+                    gradient.addColorStop(0, 'rgba(37, 99, 235, 0.4)');
+                    gradient.addColorStop(1, 'rgba(37, 99, 235, 0.0)');
+
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10'],
+                            datasets: [{
+                                label: 'Sample Cumulative Profit',
+                                data: [-5000, -8000, -9000, -8500, -6000, -2000, 3000, 9000, 16000, 25000],
+                                borderColor: '#2563eb',
+                                backgroundColor: gradient,
+                                fill: true,
+                                tension: 0.4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: { y: { display: false }, x: { grid: { display: false } } }
+                        }
+                    });
+                }
+            }
+        </script>
+    {% endif %}
+
+    {% if mode == 'simulator' %}
+    <div class="card">
+        <h3>Create Your Projection</h3>
+        <form method="POST" onsubmit="showLoading(this)">
+            <div class="form-split">
+                <div>
+                    <label>Fixed Costs (Monthly) <span class="help-icon" title="Rent, Salaries, Software subs">?</span></label>
+                    <input type="text" name="fixed_costs" value="{{ params.fixed_costs }}" class="currency-input">
+                    <label>Price per Unit <span class="help-icon" title="Average selling price per item/user">?</span></label>
+                    <input type="text" name="price" value="{{ params.price }}" class="currency-input">
+                    <label>Variable Cost per Unit <span class="help-icon" title="COGS, Payment processing fees">?</span></label>
+                    <input type="text" name="variable_cost" value="{{ params.variable_cost }}" class="currency-input">
+                </div>
+                <div>
+                    <label>Initial Monthly Sales <span class="help-icon" title="Units sold in Month 1">?</span></label>
+                    <input type="text" name="initial_sales" value="{{ params.initial_sales }}" class="numeric-input">
+                    <label>Monthly Growth Rate (%) <span class="help-icon" title="Month-over-month growth">?</span></label>
+                    <input type="text" name="monthly_growth" value="{{ params.monthly_growth }}" class="numeric-input">
+                    <label>Projection Months</label>
+                    <input type="text" name="months" value="{{ params.months }}" class="numeric-input">
+                </div>
+            </div>
+            <button type="submit" style="width: auto; padding: 12px 40px; margin-top: 10px;">Run Simulation</button>
+            <div style="margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px; display:flex; align-items:center; gap:10px;">
+                <input type="text" name="save_name" placeholder="Scenario Name" style="margin:0; max-width:300px;">
+                <button type="submit" class="outline" style="width:auto;">Save Scenario</button>
+            </div>
+        </form>
+    </div>
+
+    {% if results %}
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+            <div>
+                <h2 style="margin:0;">Financial Trajectory</h2>
+                <div style="color: var(--text-muted); font-size: 0.9rem;">
+                    Break-Even: <strong>{{ 'Month ' ~ break_even if break_even > 0 else 'Not Reached' }}</strong>
+                </div>
+            </div>
+            <div class="chart-actions">
+                <button class="outline" onclick="window.print()">🖨️ Print Report</button>
+                <button class="outline" onclick="resetZoom('chartSim')">Reset</button>
+                <button class="outline" onclick="dlChart('chartSim')">PNG</button>
+                <button class="outline" onclick="dlCSV('tblSim')">CSV</button>
+            </div>
+        </div>
+        
+        <div class="chart-legend">
+            <div class="legend-item"><span class="dot" style="background:#2563eb;"></span> <strong>Cumulative Profit Line</strong></div>
+            <div class="legend-item"><span class="dot" style="background:rgba(16, 185, 129, 0.4);"></span> <strong>Profitable Zone</strong></div>
+            <div class="legend-item"><span class="dot" style="background:rgba(239, 68, 68, 0.4);"></span> <strong>Investment/Loss Zone</strong></div>
+            <div class="legend-item"><span style="font-size:1.2rem;">⭐</span> <strong>Break-Even Point</strong></div>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="chartSim"></canvas>
+        </div>
+    </div>
+    <div class="card">
+        <h3>Monthly Breakdown</h3>
+        <table id="tblSim">
+            <thead><tr><th>Month</th><th>Units</th><th>Revenue</th><th>Cumulative Profit</th></tr></thead>
+            <tbody>
+                {% for r in results %}
+                <tr>
+                    <td>{{ r.month }}</td>
+                    <td>{{ r.units }}</td>
+                    <td>{{ "{:,.0f}".format(r.revenue) }}</td>
+                    <td class="{{ 'text-red' if r.cumulative_profit < 0 else 'text-green' }}">{{ "{:,.0f}".format(r.cumulative_profit) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    {% if mode == 'sensitivity' %}
+    <div class="card">
+        <h3>Sensitivity Analysis</h3>
+        <form method="POST" onsubmit="showLoading(this)">
+            <div class="form-split">
+                <div>
+                    <label>Variable to Test</label>
+                    <select name="vary_param">
+                        <option value="price">Price</option>
+                        <option value="variable_cost">Variable Cost</option>
+                        <option value="fixed_costs">Fixed Costs</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Variation Range (+/- %)</label>
+                    <input type="text" name="range_pct" value="20" class="numeric-input">
+                </div>
+            </div>
+            <input type="hidden" name="fixed_costs" value="{{ params.fixed_costs }}"><input type="hidden" name="price" value="{{ params.price }}"><input type="hidden" name="variable_cost" value="{{ params.variable_cost }}"><input type="hidden" name="initial_sales" value="{{ params.initial_sales }}"><input type="hidden" name="monthly_growth" value="{{ params.monthly_growth }}"><input type="hidden" name="months" value="{{ params.months }}">
+            <button type="submit" style="width: auto; padding: 12px 40px;">Analyze Risks</button>
+        </form>
+    </div>
+    {% if results %}<div class="card"><div class="chart-container"><canvas id="chartSen"></canvas></div></div>{% endif %}
+    {% endif %}
+
+    {% if mode == 'cohort' %}
+    <div class="card">
+        <h3>Cohort Projection</h3>
+        <form method="POST" onsubmit="showLoading(this)">
+            <div class="form-split">
+                <div>
+                    <label>Initial Users</label><input type="text" name="initial_users" value="{{ params.initial_users }}" class="numeric-input">
+                    <label>ARPU (Rev/User)</label><input type="text" name="arpu" value="{{ params.arpu }}" class="currency-input">
+                </div>
+                <div>
+                    <label>Retention Rate (%)</label><input type="text" name="retention" value="{{ params.retention }}" class="numeric-input">
+                    <label>Months</label><input type="text" name="months" value="{{ params.months }}" class="numeric-input">
+                </div>
+            </div>
+            <button type="submit" style="width: auto; padding: 12px 40px;">Run Cohort</button>
+        </form>
+    </div>
+    {% if results %}<div class="card"><div class="chart-container"><canvas id="chartCoh"></canvas></div></div>{% endif %}
+    {% endif %}
+
+    {% if mode == 'compare' %}
+    <div class="card">
+        <h3>Compare Scenarios</h3>
+        {% if saved|length < 2 %}
+            <div style="text-align: center; padding: 30px; color: #6b7280;">
+                <div style="font-size: 2rem; margin-bottom: 10px;">📉</div>
+                <p>You need to save at least <strong>2 scenarios</strong> to compare them.</p>
+                <a href="{{ url_for('simulator') }}"><button style="width: auto; margin-top: 10px;">Go Create Scenarios</button></a>
+            </div>
+        {% else %}
+            <form method="POST" class="form-split" style="align-items: end;" onsubmit="showLoading(this)">
+                <div><label>Scenario A</label><select name="scenario_a">{% for s in saved %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></div>
+                <div><label>Scenario B</label><select name="scenario_b">{% for s in saved %}<option value="{{ s }}">{{ s }}</option>{% endfor %}</select></div>
+                <div style="grid-column: span 2;"><button type="submit">Compare Strategies</button></div>
+            </form>
+        {% endif %}
+    </div>
+    {% if results_a %}
+    <div id="scenario-names" data-a="{{ name_a }}" data-b="{{ name_b }}" style="display:none;"></div>
+    <div class="form-split">
+        <div class="card" style="border-left: 5px solid #2563eb;">
+            <h4 style="margin:0; color:#2563eb;">{{ name_a }}</h4>
+            <div style="font-size: 2rem; font-weight: bold; margin-top: 10px;">KES {{ "{:,.0f}".format(results_a[-1].cumulative_profit) }}</div>
+            <div style="color: #666; font-size: 0.9rem;">Final Profit</div>
+        </div>
+        <div class="card" style="border-left: 5px solid #ef4444;">
+            <h4 style="margin:0; color:#ef4444;">{{ name_b }}</h4>
+            <div style="font-size: 2rem; font-weight: bold; margin-top: 10px;">KES {{ "{:,.0f}".format(results_b[-1].cumulative_profit) }}</div>
+            <div style="color: #666; font-size: 0.9rem;">Final Profit</div>
+        </div>
+    </div>
+    <div class="card">
+        <h3>Performance Comparison</h3>
+        <div class="chart-actions">
+            <button class="outline" onclick="resetZoom('chartComp')">Reset</button>
+            <button class="outline" onclick="dlChart('chartComp')">PNG</button>
+        </div>
+        <div class="chart-container">
+            <canvas id="chartComp"></canvas>
+        </div>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    {% if mode == 'manage' %}
+    <div class="card">
+        <h3>Manage Scenarios</h3>
+        {% if saved|length == 0 %}
+            <div style="text-align: center; padding: 30px; color: #6b7280;">
+                <div style="font-size: 2rem; margin-bottom: 10px;">📭</div>
+                <p>No saved scenarios found.</p>
+                <p style="font-size: 0.9rem;">Run a simulation and click "Save" to see it here.</p>
+                <a href="{{ url_for('simulator') }}"><button style="width: auto; margin-top: 10px;">Create New</button></a>
+            </div>
+        {% else %}
+            <table style="margin-top: 20px;">
+                <thead><tr><th>Name</th><th style="text-align: right;">Action</th></tr></thead>
+                <tbody>
+                    {% for s in saved %}
+                    <tr>
+                        <td><strong>{{ s }}</strong></td>
+                        <td style="display:flex; gap:10px; justify-content: flex-end;">
+                            <a href="{{ url_for('simulator', load=s) }}" style="text-decoration:none;"><button class="outline" style="padding:6px 15px; font-size:0.85rem; width:auto;">Load</button></a>
+                            <form method="POST" style="margin:0;" onsubmit="return confirm('Are you sure you want to delete this scenario?');">
+                                <input type="hidden" name="delete_name" value="{{ s }}">
+                                <button type="submit" class="danger" style="padding:6px 15px; font-size:0.85rem; width:auto;">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <footer><p>&copy; 2026 Startup Profitability Simulator. V2.1</p></footer>
+</div>
+
+{% if results %}<script id="data-results" type="application/json">{{ results | tojson }}</script>{% endif %}
+{% if results_a %}<script id="data-a" type="application/json">{{ results_a | tojson }}</script><script id="data-b" type="application/json">{{ results_b | tojson }}</script>{% endif %}
+
+<script>
+    function closeModal() {
+        const modal = document.getElementById('welcomeModal');
+        if (modal) {
+            modal.classList.remove('show');
+            setTimeout(() => modal.style.display = 'none', 300);
+        }
+    }
+    
+    function showLoading(form) {
+        const btn = form.querySelector('button[type="submit"]');
+        if(btn) {
+            btn.innerText = "Calculating...";
+            btn.style.opacity = "0.7";
+            btn.style.cursor = "wait";
+        }
+    }
+
+    function cleanNum(s) { return String(s||'').replace(/[^0-9.\\-]/g,''); }
+    function fmtCurrency(n) { var num = Number(cleanNum(n)); return isNaN(num) ? '' : 'KES ' + num.toLocaleString('en-KE'); }
+    
+    function showToast(msg) { 
+        const t = document.getElementById("toast"); 
+        if(t) {
+            t.innerText = msg; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),3000); 
+        }
+    }
+    
+    function dlChart(id) { 
+        const canvas = document.getElementById(id);
+        if(canvas) {
+            const l = document.createElement('a'); l.download = 'chart.png'; l.href = canvas.toDataURL(); l.click(); 
+        }
+    }
+    
+    function dlCSV(id) { 
+        const table = document.getElementById(id);
+        if(table) {
+            let csv=[]; const rows=table.querySelectorAll('tr'); 
+            for(let i=0;i<rows.length;i++){ let r=[],c=rows[i].querySelectorAll("td,th"); for(let j=0;j<c.length;j++)r.push(c[j].innerText.replace(/,/g,'')); csv.push(r.join(",")); } 
+            const l=document.createElement("a"); l.href=URL.createObjectURL(new Blob([csv.join("\n")],{type:"text/csv"})); l.download='data.csv'; l.click(); 
+        }
+    }
+    
+    function resetZoom(id) { const c = Chart.getChart(id); if(c) c.resetZoom(); }
+
+    // --- CHART LOGIC (FIXED) ---
+    function getProfitLossGradient(chart) {
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea) return null;
+        
+        const chartHeight = chartArea.bottom - chartArea.top;
+        const zeroPixel = scales.y.getPixelForValue(0);
+        
+        const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+        
+        let stop = (zeroPixel - chartArea.top) / chartHeight;
+        stop = Math.max(0, Math.min(1, stop)); 
+
+        gradient.addColorStop(0, 'rgba(16, 185, 129, 0.4)'); 
+        gradient.addColorStop(stop, 'rgba(16, 185, 129, 0.1)'); 
+        gradient.addColorStop(stop, 'rgba(239, 68, 68, 0.1)'); 
+        gradient.addColorStop(1, 'rgba(239, 68, 68, 0.4)'); 
+        
+        return gradient;
+    }
+
+    function getBreakEvenPoint(data) {
+        const index = data.findIndex(val => val >= 0);
+        if (index > 0) {
+            const pointData = new Array(data.length).fill(null);
+            pointData[index] = data[index];
+            return pointData;
+        }
+        return null;
+    }
+
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+            zoom: { zoom: { wheel: { enabled: true }, pinch: { enabled: true }, mode: 'x' }, pan: { enabled: true, mode: 'x' } },
+            tooltip: {
+                backgroundColor: 'rgba(255, 255, 255, 0.9)', titleColor: '#111827', bodyColor: '#4b5563', borderColor: '#e5e7eb', borderWidth: 1,
+                callbacks: { label: function (context) { return (context.dataset.label || '') + ': KES ' + (context.parsed.y !== null ? context.parsed.y.toLocaleString() : ''); } }
+            }
+        },
+        scales: { 
+            x: { grid: { display: false } }, 
+            y: { 
+                grid: { color: (ctx) => ctx.tick.value === 0 ? '#374151' : '#e5e7eb', lineWidth: (ctx) => ctx.tick.value === 0 ? 2 : 1 }, 
+                ticks: { callback: function(value) { return 'KES ' + value.toLocaleString(); } } 
+            } 
+        }
+    };
+
+    document.addEventListener("DOMContentLoaded", function() {
+        // Init Inputs
+        document.querySelectorAll('.currency-input').forEach(input => {
+            if(input.value && !input.value.includes('KES')) input.value = fmtCurrency(input.value);
+            input.addEventListener('focus', function() { this.value = cleanNum(this.value); });
+            input.addEventListener('blur', function() { this.value = fmtCurrency(this.value); });
+        });
+        document.querySelectorAll('.numeric-input').forEach(input => {
+            input.addEventListener('input', function() { this.value = this.value.replace(/[^0-9.-]/g, ''); });
+        });
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', function() {
+                form.querySelectorAll('.currency-input, .numeric-input').forEach(input => { input.value = cleanNum(input.value); });
+            });
+        });
+
+        // Init Charts
+        function getData(id) { const el = document.getElementById(id); return el ? JSON.parse(el.textContent) : null; }
+        const res = getData('data-results');
+        const resA = getData('data-a');
+        const resB = getData('data-b');
+
+        // 1. SIMULATOR CHART (Fixed Gradient Call)
+        const ctxSim = document.getElementById('chartSim');
+        if (ctxSim && res) {
+            const labels = res.map(r => 'Month ' + r.month);
+            const profitData = res.map(r => r.cumulative_profit);
+            const bePoint = getBreakEvenPoint(profitData);
+            const datasets = [{
+                label: 'Cumulative Profit', 
+                data: profitData, 
+                borderColor: '#2563eb', 
+                borderWidth: 2,
+                backgroundColor: function(context) { 
+                    const chart = context.chart;
+                    if (!chart.chartArea) return null;
+                    return getProfitLossGradient(chart); 
+                },
+                fill: true, 
+                tension: 0.4, 
+                pointRadius: 0, 
+                pointHitRadius: 10
+            }];
+            
+            if (bePoint) { 
+                datasets.push({ 
+                    label: 'Break-Even Point', 
+                    data: bePoint, 
+                    borderColor: '#fbbf24', 
+                    backgroundColor: '#fbbf24', 
+                    pointStyle: 'star', 
+                    pointRadius: 10, 
+                    pointHoverRadius: 12 
+                }); 
+            }
+            
+            new Chart(ctxSim, { type: 'line', data: { labels: labels, datasets: datasets }, options: commonOptions });
+        }
+
+        // 2. SENSITIVITY CHART
+        const ctxSen = document.getElementById('chartSen');
+        if (ctxSen && res) { 
+            new Chart(ctxSen, { 
+                type: 'bar', 
+                data: { 
+                    labels: res.map(r => (r.change_percent > 0 ? '+' : '') + r.change_percent + '%'), 
+                    datasets: [{ 
+                        label: 'Final Profit', 
+                        data: res.map(r => r.final_cumulative_profit), 
+                        backgroundColor: res.map(r => r.final_cumulative_profit >= 0 ? '#10b981' : '#ef4444'), 
+                        borderRadius: 4 
+                    }] 
+                }, 
+                options: commonOptions 
+            }); 
+        }
+        
+        // 3. COHORT CHART
+        const ctxCoh = document.getElementById('chartCoh');
+        if (ctxCoh && res) { 
+            new Chart(ctxCoh, { 
+                type: 'line', 
+                data: { 
+                    labels: res.map(r => 'Month ' + r.month), 
+                    datasets: [{ 
+                        label: 'Active Users', 
+                        data: res.map(r => r.customers), 
+                        borderColor: '#8b5cf6', 
+                        backgroundColor: 'rgba(139, 92, 246, 0.1)', 
+                        fill: true 
+                    }] 
+                }, 
+                options: commonOptions 
+            }); 
+        }
+
+        // 4. COMPARE CHART
+        const ctxComp = document.getElementById('chartComp');
+        if (ctxComp && resA) {
+            const nameEl = document.getElementById('scenario-names');
+            const nameA = nameEl ? nameEl.dataset.a : 'Scenario A';
+            const nameB = nameEl ? nameEl.dataset.b : 'Scenario B';
+            new Chart(ctxComp, {
+                type: 'line',
+                data: {
+                    labels: resA.map(r => 'Month ' + r.month),
+                    datasets: [
+                        { label: nameA, data: resA.map(r => r.cumulative_profit), borderColor: '#2563eb', backgroundColor: 'transparent', borderWidth: 2, tension: 0.3 },
+                        { label: nameB, data: resB.map(r => r.cumulative_profit), borderColor: '#ef4444', backgroundColor: 'transparent', borderWidth: 2, borderDash: [5, 5], tension: 0.3 }
+                    ]
+                }, options: commonOptions
+            });
+        }
+        
+        // 5. HOME DEMO CHART
+        const ctxDemo = document.getElementById('homeDemoChart');
+        if (ctxDemo) {
+            const gradient = ctxDemo.getContext('2d').createLinearGradient(0, 0, 0, 300);
+            gradient.addColorStop(0, 'rgba(37, 99, 235, 0.4)');
+            gradient.addColorStop(1, 'rgba(37, 99, 235, 0.0)');
+
+            new Chart(ctxDemo, {
+                type: 'line',
+                data: {
+                    labels: ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10'],
+                    datasets: [{
+                        label: 'Sample Cumulative Profit',
+                        data: [-5000, -8000, -9000, -8500, -6000, -2000, 3000, 9000, 16000, 25000],
+                        borderColor: '#2563eb',
+                        backgroundColor: gradient,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { display: false }, x: { grid: { display: false } } }
+                }
+            });
+        }
+    });
+</script>
+</body>
+</html>

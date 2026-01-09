@@ -1,0 +1,8 @@
+{
+    "fixed_costs": 50000,
+    "price": 2500,
+    "variable_cost": 1600,
+    "initial_sales": 100,
+    "monthly_growth": 0.08,
+    "months": 24
+}
