@@ -1,4 +1,5 @@
 from flask import Blueprint, jsonify, request
+from flask_login import login_required, current_user
 from simulator import project_months, break_even_month
 import scenarios
 
@@ -11,6 +12,9 @@ def health():
 
 @api.route('/simulate', methods=['POST'])
 def run_simulation():
+    if not current_user.is_authenticated:
+        return jsonify({"error": "Authentication required"}), 401
+    
     data = request.json
     try:
         # Extract params with defaults
@@ -33,4 +37,7 @@ def run_simulation():
 
 @api.route('/scenarios', methods=['GET'])
 def list_scenarios():
+    if not current_user.is_authenticated:
+        return jsonify({"error": "Authentication required"}), 401
+    
     return jsonify(scenarios.list_scenarios())

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scheduled Reports - Startup Profitability Simulator</title>
+    
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/2910/2910795.png" type="image/png">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#2563eb">
+    
+    <style>
+        :root { 
+            --primary: #2563eb; --primary-hover: #1d4ed8; 
+            --bg-page: #f3f4f6; --bg-card: #ffffff; 
+            --text-main: #111827; --text-muted: #6b7280; 
+            --border: #e5e7eb; 
+            --success: #10b981; --danger: #ef4444; 
+        }
+        
+        [data-theme="dark"] {
+            --primary: #3b82f6; --primary-hover: #2563eb; 
+            --bg-page: #111827; --bg-card: #1f2937; 
+            --text-main: #f9fafb; --text-muted: #9ca3af; 
+            --border: #374151; 
+            --success: #10b981; --danger: #ef4444; 
+        }
+        
+        body { font-family: 'Inter', -apple-system, system-ui, sans-serif; background: var(--bg-page); color: var(--text-main); margin: 0; padding: 0; padding-bottom: 60px; transition: background 0.3s, color 0.3s; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        /* Navigation */
+        .nav-bar { background: white; padding: 15px 20px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; overflow-x: auto; position: sticky; top: 0; z-index: 50; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+        .nav-item { text-decoration: none; color: var(--text-muted); padding: 8px 16px; border-radius: 6px; font-weight: 500; font-size: 0.95rem; white-space: nowrap; transition: all 0.2s; }
+        .nav-item:hover { background: #f9fafb; color: var(--primary); }
+        .nav-item.active { background: #eff6ff; color: var(--primary); font-weight: 600; }
+        
+        /* Layout */
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 24px; }
+        
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 15px; align-items: end; margin-bottom: 20px; }
+        @media (max-width: 768px) { .form-grid { grid-template-columns: 1fr; } }
+        
+        /* Reports List */
+        .reports-list { display: flex; flex-direction: column; gap: 15px; }
+        .report-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .report-info h4 { margin: 0 0 5px 0; color: var(--text-main); }
+        .report-meta { color: var(--text-muted); font-size: 0.9rem; }
+        .report-actions { display: flex; gap: 10px; }
+        
+        .status-badge { padding: 4px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: 500; }
+        .status-active { background: #dcfce7; color: #166534; }
+        .status-inactive { background: #fee2e2; color: #991b1b; }
+        
+        /* Buttons */
+        button { padding: 8px 16px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 500; transition: background 0.2s; }
+        button:hover { background: var(--primary-hover); }
+        .outline { background: white; color: var(--primary); border: 1px solid var(--primary); }
+        .outline:hover { background: #eff6ff; }
+        .danger { background: var(--danger); }
+        .danger:hover { background: #dc2626; }
+        
+        /* Form Elements */
+        input, select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card); color: var(--text-main); }
+        label { display: block; margin-bottom: 5px; font-weight: 500; color: var(--text-main); }
+        
+        /* Empty State */
+        .empty-state { text-align: center; padding: 40px; color: var(--text-muted); }
+        .empty-state h3 { color: var(--text-main); margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <nav class="nav-bar">
+        <span style="font-weight: 700; font-size: 1.2rem; color: var(--primary); padding: 8px 10px; margin-right: 10px;">StartupSim</span>
+        <a href="{{ url_for('home') }}" class="nav-item">Home</a>
+        <a href="{{ url_for('simulator') }}" class="nav-item">Simulator</a>
+        <a href="{{ url_for('dashboard') }}" class="nav-item">Dashboard</a>
+        <a href="{{ url_for('analytics') }}" class="nav-item">Analytics</a>
+        <a href="{{ url_for('scheduled_reports') }}" class="nav-item active">Reports</a>
+        <a href="{{ url_for('help') }}" class="nav-item">Help</a>
+        <button id="theme-toggle" class="nav-item" style="background: none; border: none; cursor: pointer; padding: 8px; margin-left: 10px;" title="Toggle Dark Mode">
+            🌙
+        </button>
+        <div style="margin-left: auto;">
+            <span style="color: var(--text-muted); padding: 8px 16px;">{{ current_user.username }}</span>
+            <a href="{{ url_for('logout') }}" class="nav-item">Logout</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>📅 Scheduled Reports</h1>
+        <p>Automate your reporting with scheduled PDF exports and analytics summaries.</p>
+        
+        {% if not scheduler_available %}
+        <div class="card" style="border-left: 5px solid #f59e0b; background: #fef3c7;">
+            <h3 style="color: #92400e;">⚠️ Feature Not Available</h3>
+            <p style="color: #92400e;">Scheduled reports require APScheduler to be installed. Please install it with: <code>pip install apscheduler</code></p>
+            <p style="color: #92400e;">All other features of the application are fully functional.</p>
+        </div>
+        {% else %}
+        
+        <div class="card">
+            <h3>Create New Scheduled Report</h3>
+            <form method="POST" class="form-grid">
+                <input type="hidden" name="action" value="create">
+                <div>
+                    <label>Report Name</label>
+                    <input type="text" name="name" placeholder="e.g., Weekly Analytics" required>
+                </div>
+                <div>
+                    <label>Report Type</label>
+                    <select name="report_type" required>
+                        <option value="analytics">Analytics Summary</option>
+                        <option value="pdf">PDF Report</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Frequency</label>
+                    <select name="frequency" required>
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                    </select>
+                </div>
+                <button type="submit">Create Report</button>
+            </form>
+        </div>
+        
+        <div class="card">
+            <h3>Your Scheduled Reports</h3>
+            {% if reports %}
+            <div class="reports-list">
+                {% for report in reports %}
+                <div class="report-item">
+                    <div class="report-info">
+                        <h4>{{ report.name }}</h4>
+                        <div class="report-meta">
+                            Type: {{ report.report_type.upper() }} • 
+                            Frequency: {{ report.frequency.title() }} • 
+                            Next Run: {{ report.next_run.strftime('%Y-%m-%d %H:%M') }}
+                            {% if report.last_run %}
+                            • Last Run: {{ report.last_run.strftime('%Y-%m-%d %H:%M') }}
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="report-actions">
+                        <span class="status-badge status-{{ 'active' if report.is_active else 'inactive' }}">
+                            {{ 'Active' if report.is_active else 'Inactive' }}
+                        </span>
+                        <form method="POST" style="display: inline;">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="report_id" value="{{ report.id }}">
+                            <button type="submit" class="danger" onclick="return confirm('Delete this scheduled report?')">Delete</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <h3>No Scheduled Reports</h3>
+                <p>Create your first automated report to get started with scheduled deliveries.</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        {% endif %} 
+    </div>
+
+    <script>
+        // Theme Toggle Functionality
+        const themeToggle = document.getElementById('theme-toggle');
+        const html = document.documentElement;
+        
+        // Load saved theme
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        html.setAttribute('data-theme', savedTheme);
+        themeToggle.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+        
+        // Toggle theme
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            themeToggle.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+        });
+    </script>
+</body>
+</html>
