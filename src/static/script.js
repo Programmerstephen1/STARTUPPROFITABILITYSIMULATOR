@@ -266,4 +266,179 @@ document.addEventListener("DOMContentLoaded", function () {
             options: commonOptions
         });
     }
+
+    // ============================================
+    // CEOAI CHAT INTERFACE
+    // ============================================
+    
+    const ceoaiToggle = document.getElementById('ceoai-toggle');
+    const ceoaiWindow = document.getElementById('ceoai-window');
+    const ceoaiClose = document.getElementById('ceoai-close');
+    const ceoaiInput = document.getElementById('ceoai-input');
+    const ceoaiSend = document.getElementById('ceoai-send');
+    const ceoaiMessages = document.getElementById('ceoai-messages');
+
+    // Toggle chat window
+    if (ceoaiToggle) {
+        ceoaiToggle.addEventListener('click', function() {
+            ceoaiWindow.classList.toggle('show');
+            if (ceoaiWindow.classList.contains('show')) {
+                ceoaiInput.focus();
+            }
+        });
+    }
+
+    // Close chat window
+    if (ceoaiClose) {
+        ceoaiClose.addEventListener('click', function() {
+            ceoaiWindow.classList.remove('show');
+        });
+    }
+
+    // Send message function
+    function sendCeoaiMessage() {
+        const question = ceoaiInput.value.trim();
+
+        if (!question) {
+            addCeoaiMessage('Please type a question first.', 'ai');
+            return;
+        }
+
+        // Add user message to chat
+        addCeoaiMessage(question, 'user');
+
+        // Clear input
+        ceoaiInput.value = '';
+        ceoaiInput.style.height = 'auto';
+
+        // Disable send button while loading
+        ceoaiSend.disabled = true;
+
+        // Show typing indicator
+        addCeoaiTyping();
+
+        // Send request to backend
+        console.log('[CeoAI] Sending question:', question);
+        fetch('/api/ask-agent', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ question: question })
+        })
+        .then(response => {
+            console.log('[CeoAI] Response status:', response.status);
+            if (!response.ok) {
+                return response.json().then(data => {
+                    throw new Error(
+                        data.answer || `HTTP error! status: ${response.status}`
+                    );
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('[CeoAI] Response data:', data);
+            // Remove typing indicator
+            removeCeoaiTyping();
+
+            // Add AI response
+            if (data.status === 'success') {
+                addCeoaiMessage(data.answer, 'ai');
+            } else {
+                addCeoaiMessage(
+                    data.answer || 'Unknown error occurred.',
+                    'ai'
+                );
+            }
+
+            // Re-enable send button
+            ceoaiSend.disabled = false;
+        })
+        .catch(error => {
+            console.error('[CeoAI] Error:', error);
+            removeCeoaiTyping();
+            addCeoaiMessage(
+                'Error: ' + error.message,
+                'ai'
+            );
+            ceoaiSend.disabled = false;
+        });
+    }
+
+    // Add message to chat
+    function addCeoaiMessage(text, sender) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'ceoai-message';
+        
+        const avatar = document.createElement('div');
+        avatar.className = 'ceoai-avatar ' + sender;
+        avatar.textContent = sender === 'user' ? 'U' : 'CEO';
+        
+        const content = document.createElement('div');
+        content.className = 'ceoai-text ' + sender;
+        
+        // Convert markdown-like formatting
+        let processedText = text
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')  // Bold
+            .replace(/_(.*?)_/g, '<em>$1</em>')  // Italics
+            .replace(/\n/g, '<br>');  // Line breaks
+        
+        content.innerHTML = processedText;
+        
+        msgDiv.appendChild(avatar);
+        msgDiv.appendChild(content);
+        ceoaiMessages.appendChild(msgDiv);
+        
+        // Auto-scroll to bottom
+        ceoaiMessages.scrollTop = ceoaiMessages.scrollHeight;
+    }
+
+    // Add typing indicator
+    function addCeoaiTyping() {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'ceoai-message';
+        msgDiv.id = 'ceoai-typing';
+        
+        const avatar = document.createElement('div');
+        avatar.className = 'ceoai-avatar ai';
+        avatar.textContent = 'CEO';
+        
+        const content = document.createElement('div');
+        content.className = 'ceoai-text ai';
+        content.innerHTML = '<div class="ceoai-typing"><div class="ceoai-dot"></div><div class="ceoai-dot"></div><div class="ceoai-dot"></div></div>';
+        
+        msgDiv.appendChild(avatar);
+        msgDiv.appendChild(content);
+        ceoaiMessages.appendChild(msgDiv);
+        
+        ceoaiMessages.scrollTop = ceoaiMessages.scrollHeight;
+    }
+
+    // Remove typing indicator
+    function removeCeoaiTyping() {
+        const indicator = document.getElementById('ceoai-typing');
+        if (indicator) indicator.remove();
+    }
+
+    // Send on button click
+    if (ceoaiSend) {
+        ceoaiSend.addEventListener('click', sendCeoaiMessage);
+    }
+
+    // Send on Enter key (Shift+Enter for new line)
+    if (ceoaiInput) {
+        ceoaiInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendCeoaiMessage();
+            }
+        });
+        
+        // Auto-resize textarea
+        ceoaiInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+        });
+    }
 });

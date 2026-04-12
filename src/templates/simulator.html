@@ -53,7 +53,7 @@
         h1, h2, h3, h4 { margin-top: 0; color: var(--text-main); }
         label { display: block; margin-bottom: 6px; font-weight: 500; font-size: 0.9rem; color: #374151; }
         input, select { width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box; font-size: 1rem; transition: border 0.2s; }
-        input:focus, select:focus { outline: none; border-color: var(--primary); ring: 2px solid #eff6ff; }
+        input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px #eff6ff; }
         
         /* Buttons */
         button { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: 600; transition: transform 0.1s, background 0.2s; }
@@ -246,6 +246,262 @@
         .chat-input button:hover {
             background: var(--primary-hover);
         }
+
+        /* CeoAI Chat Interface */
+        .ceoai-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            z-index: 999;
+        }
+
+        .ceoai-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
+        }
+
+        .ceoai-window {
+            position: fixed;
+            bottom: 90px;
+            right: 20px;
+            width: 400px;
+            height: 500px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+            z-index: 998;
+            transform: translateY(20px) scale(0.95);
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .ceoai-window.show {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .ceoai-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: white;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .ceoai-header h4 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .ceoai-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .ceoai-close:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .ceoai-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .ceoai-message {
+            display: flex;
+            gap: 8px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .ceoai-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .ceoai-avatar.user {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .ceoai-avatar.ai {
+            background: #10b981;
+            color: white;
+        }
+
+        .ceoai-text {
+            flex: 1;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        .ceoai-text.user {
+            background: #eff6ff;
+            color: #1e40af;
+            border-left: 3px solid #2563eb;
+        }
+
+        .ceoai-text.ai {
+            background: #f0fdf4;
+            color: #15803d;
+            border-left: 3px solid #10b981;
+        }
+
+        .ceoai-text a {
+            color: #2563eb;
+            text-decoration: underline;
+        }
+
+        .ceoai-typing {
+            display: flex;
+            gap: 4px;
+        }
+
+        .ceoai-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: typing 1.4s infinite;
+        }
+
+        .ceoai-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .ceoai-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                opacity: 0.5;
+                transform: translateY(0);
+            }
+            30% {
+                opacity: 1;
+                transform: translateY(-6px);
+            }
+        }
+
+        .ceoai-input-area {
+            display: flex;
+            gap: 8px;
+            padding: 12px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-page);
+            border-radius: 0 0 12px 12px;
+        }
+
+        .ceoai-input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg-card);
+            color: var(--text-main);
+            font-size: 0.9rem;
+            font-family: inherit;
+            resize: none;
+            max-height: 100px;
+        }
+
+        .ceoai-input:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+        }
+
+        .ceoai-send {
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+
+        .ceoai-send:hover {
+            background: #1d4ed8;
+        }
+
+        .ceoai-send:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 600px) {
+            .ai-advisor-window {
+                width: calc(100% - 40px);
+                height: 70vh;
+                bottom: 80px;
+                right: 20px;
+                left: 20px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -314,6 +570,21 @@
             <input type="text" id="chat-input" placeholder="Type a message..." maxlength="200">
             <button id="chat-send">Send</button>
         </div>
+    </div>
+</div>
+
+<!-- CeoAI Chat Interface -->
+<button id="ceoai-toggle" class="ceoai-toggle" title="Chat with CeoAI">🤖</button>
+
+<div id="ceoai-window" class="ceoai-window">
+    <div class="ceoai-header">
+        <h4>💡 CeoAI</h4>
+        <button id="ceoai-close" class="ceoai-close">&times;</button>
+    </div>
+    <div class="ceoai-messages" id="ceoai-messages"></div>
+    <div class="ceoai-input-area">
+        <textarea id="ceoai-input" class="ceoai-input" placeholder="Ask about business strategy, companies, case studies..." maxlength="500"></textarea>
+        <button id="ceoai-send" class="ceoai-send" title="Send message">➤</button>
     </div>
 </div>
 
@@ -1498,6 +1769,117 @@
         localStorage.setItem('theme', newTheme);
         themeToggle.textContent = newTheme === 'dark' ? '☀️' : '🌙';
     });
+    // ==========================================
+    // CEO AI CHAT FUNCTIONALITY
+    // ==========================================
+    const ceoaiToggle = document.getElementById('ceoai-toggle');
+    const ceoaiWindow = document.getElementById('ceoai-window');
+    const ceoaiClose = document.getElementById('ceoai-close');
+    const ceoaiInput = document.getElementById('ceoai-input');
+    const ceoaiSend = document.getElementById('ceoai-send');
+    const ceoaiMessages = document.getElementById('ceoai-messages');
+
+    // 1. Open / Close the Chat Window
+    if(ceoaiToggle && ceoaiWindow && ceoaiClose) {
+        ceoaiToggle.addEventListener('click', () => {
+            ceoaiWindow.classList.add('show');
+            // Add a welcome message if it's empty
+            if (ceoaiMessages.children.length === 0) {
+                appendCeoAiMessage("Hello! I'm CeoAI. Ask me anything about business strategy, or ask me to compare real-world startup case studies!", "ai");
+            }
+        });
+        
+        ceoaiClose.addEventListener('click', () => {
+            ceoaiWindow.classList.remove('show');
+        });
+    }
+
+    // 2. Helper function to draw messages on the screen
+    function appendCeoAiMessage(text, sender) {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = 'ceoai-message';
+
+        const isUser = sender === 'user';
+        const avatarClass = isUser ? 'user' : 'ai';
+        const avatarText = isUser ? 'U' : 'AI';
+        const textClass = isUser ? 'user' : 'ai';
+
+        msgDiv.innerHTML = `
+            <div class="ceoai-avatar ${avatarClass}">${avatarText}</div>
+            <div class="ceoai-text ${textClass}">${text}</div>
+        `;
+        ceoaiMessages.appendChild(msgDiv);
+        ceoaiMessages.scrollTop = ceoaiMessages.scrollHeight;
+    }
+
+    // 3. Helper function to show the cool typing animation
+    function showCeoAiTyping() {
+        const typingDiv = document.createElement('div');
+        typingDiv.className = 'ceoai-message';
+        typingDiv.id = 'ceoai-typing-indicator';
+        typingDiv.innerHTML = `
+            <div class="ceoai-avatar ai">AI</div>
+            <div class="ceoai-text ai ceoai-typing">
+                <div class="ceoai-dot"></div>
+                <div class="ceoai-dot"></div>
+                <div class="ceoai-dot"></div>
+            </div>
+        `;
+        ceoaiMessages.appendChild(typingDiv);
+        ceoaiMessages.scrollTop = ceoaiMessages.scrollHeight;
+    }
+
+    // 4. Main function to talk to your Flask Backend
+    function sendCeoAiMessage() {
+        const message = ceoaiInput.value.trim();
+        if (!message) return;
+
+        // Show user message and clear input
+        appendCeoAiMessage(message, 'user');
+        ceoaiInput.value = '';
+
+        // Show typing indicator
+        showCeoAiTyping();
+
+        // Call the Flask API
+        fetch('/api/ask-agent', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question: message })
+        })
+        .then(response => response.json())
+        .then(data => {
+            // Remove the typing dots
+            const typingIndicator = document.getElementById('ceoai-typing-indicator');
+            if(typingIndicator) typingIndicator.remove();
+
+            if (data.status === 'success') {
+                // Convert Markdown newlines to HTML breaks
+                let formattedAnswer = data.answer.replace(/\n/g, '<br>');
+                appendCeoAiMessage(formattedAnswer, 'ai');
+            } else {
+                appendCeoAiMessage("Error: " + (data.answer || data.message), 'ai');
+            }
+        })
+        .catch(error => {
+            const typingIndicator = document.getElementById('ceoai-typing-indicator');
+            if(typingIndicator) typingIndicator.remove();
+            appendCeoAiMessage("Connection failed. Please make sure your server is running and GEMINI_API_KEY is set.", 'ai');
+        });
+    }
+
+    // 5. Connect the Send Button and Enter Key
+    if(ceoaiSend && ceoaiInput) {
+        ceoaiSend.addEventListener('click', sendCeoAiMessage);
+        
+        ceoaiInput.addEventListener('keypress', (e) => {
+            // Send if Enter is pressed (but allow Shift+Enter for new lines)
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault(); 
+                sendCeoAiMessage();
+            }
+        });
+    }
 </script>
 </body>
 </html>

@@ -1,20 +1,25 @@
 from flask import Blueprint, jsonify, request
-from flask_login import login_required, current_user
+from flask_login import current_user, login_required
 from simulator import project_months, break_even_month
 import scenarios
+import time
+import traceback
+import google.genai as genai
 
 # Create a Blueprint (a modular piece of the app)
 api = Blueprint('api', __name__, url_prefix='/api')
+
 
 @api.route('/health', methods=['GET'])
 def health():
     return jsonify({"status": "ok", "version": "2.0"})
 
+
 @api.route('/simulate', methods=['POST'])
 def run_simulation():
     if not current_user.is_authenticated:
         return jsonify({"error": "Authentication required"}), 401
-    
+
     data = request.json
     try:
         # Extract params with defaults
@@ -25,9 +30,16 @@ def run_simulation():
         monthly_growth = data.get('monthly_growth', 0.05)
         months = data.get('months', 12)
 
-        results = project_months(fixed_costs, price, variable_cost, initial_sales, monthly_growth, months)
+        results = project_months(
+            fixed_costs,
+            price,
+            variable_cost,
+            initial_sales,
+            monthly_growth,
+            months
+        )
         be_month = break_even_month(results)
-        
+
         return jsonify({
             "break_even_month": be_month,
             "results": results
@@ -35,9 +47,127 @@ def run_simulation():
     except Exception as e:
         return jsonify({"error": str(e)}), 400
 
+
 @api.route('/scenarios', methods=['GET'])
 def list_scenarios():
     if not current_user.is_authenticated:
         return jsonify({"error": "Authentication required"}), 401
-    
+
     return jsonify(scenarios.list_scenarios())
+
+
+@api.route('/ask-agent', methods=['POST'])
+@login_required
+def ask_agent():
+    """AI Business Advisor endpoint with Model Fallback."""
+
+    data = request.json
+    if not data:
+        return jsonify({
+            "status": "error",
+            "answer": "No data provided."
+        }), 400
+
+    question = data.get('question', '').strip()
+
+    if not question:
+        return jsonify({
+            "status": "error",
+            "answer": "Please enter a question."
+        }), 400
+
+    # THE DATA CROWBAR: Check if frontend sent simulation data
+    sim_context = data.get('context', '')
+    if sim_context:
+        final_prompt = (
+            f"The user's current simulation data is: {sim_context}\n\n"
+            f"Based on this, answer their question: {question}"
+        )
+    else:
+        final_prompt = question
+
+    try:
+        # Get API key
+        api_key = (
+            "AIzaSyATzaXfI3NoMzQjl-aIMX8J_llR9A7Zg2w"
+        )
+        if not api_key:
+            print("[CeoAI] ERROR: API key not configured")
+            return jsonify({
+                "status": "error",
+                "answer": "CeoAI is not configured. Please check API key "
+                          "configuration."
+            }), 500
+
+        # Initialize the client
+        client = genai.Client(api_key=api_key)
+
+        # Initialize the system instruction
+        system_prompt = (
+            "You are a world-class startup advisor. Answer business "
+            "questions using real-world business principles. Always "
+            "compare the user's situation to real companies "
+            "(e.g., Apple, Uber, local SMEs) and use historical "
+            "business case studies to prove your points. Keep answers "
+            "structured, actionable, and formatted in clean HTML or "
+            "Markdown."
+        )
+
+        # THE FAILOVER STRATEGY: List models in order of preference
+        fallback_models = [
+            'gemini-2.5-flash',
+            'gemini-1.5-pro',
+            'gemini-1.5-flash'
+        ]
+
+        answer = None
+
+        print(f"[CeoAI] Processing question: {question[:50]}...")
+
+        # Loop through the models until one works
+        for model_name in fallback_models:
+            try:
+                print(f"[CeoAI] Attempting to use model: {model_name}...")
+
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=final_prompt,
+                    config=genai.types.GenerateContentConfig(
+                        system_instruction=system_prompt
+                    )
+                )
+                answer = response.text
+                print(f"[CeoAI] Success! {model_name} answered the question.")
+                break  # If it succeeds, break out of the loop!
+
+            except Exception as model_error:
+                print(
+                    f"[CeoAI] {model_name} failed or is out of quota. "
+                    f"Trying next... Error snippet: {str(model_error)[:50]}"
+                )
+                # Brief pause to prevent rate-limit cascading failures
+                time.sleep(1)
+                continue  # Skip to the next model in the list
+
+        # Check if ALL models failed
+        if answer is None:
+            return jsonify({
+                "status": "error",
+                "answer": (
+                    "All AI models are currently busy or out of quota. "
+                    "Please wait a minute and try again."
+                )
+            }), 503
+
+        return jsonify({
+            "status": "success",
+            "answer": answer
+        })
+
+    except Exception as e:
+        print(f"[CeoAI] Exception: {str(e)}")
+        traceback.print_exc()
+        return jsonify({
+            "status": "error",
+            "answer": f"Error communicating with CeoAI: {str(e)}"
+        }), 500
