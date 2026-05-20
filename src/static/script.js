@@ -317,14 +317,24 @@ document.addEventListener("DOMContentLoaded", function () {
         // Show typing indicator
         addCeoaiTyping();
 
-        // Send request to backend
-        console.log('[CeoAI] Sending question:', question);
+        const simContext = {
+            fixed_costs: Number(document.querySelector('[name="fixed_costs"]').value.replace(/[^0-9.-]/g, '')),
+            price: Number(document.querySelector('[name="price"]').value.replace(/[^0-9.-]/g, '')),
+            variable_cost: Number(document.querySelector('[name="variable_cost"]').value.replace(/[^0-9.-]/g, '')),
+            initial_sales: Number(document.querySelector('[name="initial_sales"]').value.replace(/[^0-9.-]/g, '')),
+            monthly_growth: Number(document.querySelector('[name="monthly_growth"]').value.replace(/[^0-9.-]/g, '')),
+            months: Number(document.querySelector('[name="months"]').value.replace(/[^0-9.-]/g, '')),
+            results: getData('data-results')
+        };
+
+        // Send request to backend with simulator context
+        console.log('[CeoAI] Sending question:', question, 'with context:', simContext);
         fetch('/api/ask-agent', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ question: question })
+            body: JSON.stringify({ question: question, context: simContext })
         })
         .then(response => {
             console.log('[CeoAI] Response status:', response.status);

@@ -30,3 +30,4 @@ six==1.17.0
 Werkzeug==3.0.6
 tzdata==2025.3
 gunicorn
+python-dotenv

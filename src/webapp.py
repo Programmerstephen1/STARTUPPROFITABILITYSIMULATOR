@@ -890,7 +890,7 @@ def advanced():
             params['variable_cost'] = float(request.form.get('variable_cost'))
             params['initial_sales'] = int(request.form.get('initial_sales'))
             params['monthly_growth'] = float(
-                request.form.get('monthly_growth'))
+                request.form.get('monthly_growth')) / 100.0
             params['months'] = int(request.form.get('months'))
             params['initial_investment'] = float(
                 request.form.get('initial_investment', 50000))

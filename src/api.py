@@ -4,7 +4,13 @@ from simulator import project_months, break_even_month
 import scenarios
 import time
 import traceback
+import json
 import google.genai as genai
+import os
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 # Create a Blueprint (a modular piece of the app)
 api = Blueprint('api', __name__, url_prefix='/api')
@@ -79,18 +85,32 @@ def ask_agent():
     # THE DATA CROWBAR: Check if frontend sent simulation data
     sim_context = data.get('context', '')
     if sim_context:
+        sim_context_str = (
+            json.dumps(sim_context, indent=2)
+            if isinstance(sim_context, (dict, list))
+            else str(sim_context)
+        )
         final_prompt = (
-            f"The user's current simulation data is: {sim_context}\n\n"
-            f"Based on this, answer their question: {question}"
+            "You are the CEOAI advisor embedded in the Startup Profitability Simulator web app. "
+            "Your scope is strictly business oriented and limited to this simulator. "
+            "Use only the provided simulation input values and computed metrics. "
+            "Do not answer unrelated general questions or speculate about outside domains.\n\n"
+            f"Simulation data:\n{sim_context_str}\n\n"
+            f"Question: {question}\n\n"
+            "Based on the simulator values, identify the current break-even status, profitability trend, and cash flow outlook. "
+            "Then give one specific recommendation for pricing, costs, customer acquisition, or growth."
         )
     else:
-        final_prompt = question
+        final_prompt = (
+            "You are the CEOAI advisor embedded in the Startup Profitability Simulator web app. "
+            "Your scope is strictly business oriented and limited to this simulator. "
+            f"Question: {question}\n\n"
+            "If you do not have simulator data, ask the user to provide the simulator inputs or results needed to answer."
+        )
 
     try:
-        # Get API key
-        api_key = (
-            "AIzaSyATzaXfI3NoMzQjl-aIMX8J_llR9A7Zg2w"
-        )
+        # Get API key from environment variables
+        api_key = os.getenv('GEMINI_API_KEY')
         if not api_key:
             print("[CeoAI] ERROR: API key not configured")
             return jsonify({
@@ -104,13 +124,12 @@ def ask_agent():
 
         # Initialize the system instruction
         system_prompt = (
-            "You are a world-class startup advisor. Answer business "
-            "questions using real-world business principles. Always "
-            "compare the user's situation to real companies "
-            "(e.g., Apple, Uber, local SMEs) and use historical "
-            "business case studies to prove your points. Keep answers "
-            "structured, actionable, and formatted in clean HTML or "
-            "Markdown."
+            "You are the CEOAI advisor for the Startup Profitability Simulator. "
+            "Your job is to provide high-quality, business-oriented startup advice using only the simulator inputs and computed results. "
+            "Do not answer unrelated general questions or speculate about outside domains. "
+            "Always mention the current break-even status, gross margin or profitability trend, cash flow risk, and whether the model is sustainable. "
+            "Provide one specific, actionable recommendation for pricing, costs, sales, customer acquisition, or growth. "
+            "If the user asks something outside the simulator's business scope, explain that you can only advise within the startup profitability simulator."
         )
 
         # THE FAILOVER STRATEGY: List models in order of preference
